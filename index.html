@@ -219,7 +219,7 @@ document.addEventListener('click',e=>{
   else if(p){ptab=p.dataset.p;try{localStorage.setItem('akil-psekme',ptab)}catch(err){}progress()}
   else if(s){src=s.dataset.s;board()}
   else if(e.target.id==='theme'){Ui.setTheme(Skor.THEME==='light'?'dark':'light');location.reload()}
-  else if(e.target.id==='lang'){Ui.setLang(Skor.LANG==='en'?'tr':'en');location.reload()}
+  else if(e.target.id==='lang'){Ui.setLang(Skor.LANG==='en'?'tr':'en');const u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.href)}
 });
 document.addEventListener('input',e=>{if(e.target.id==='playerName'){info();games();board();progress();daily()}});
 new ResizeObserver(()=>draw()).observe($('fig'));
