@@ -38,3 +38,10 @@ Hafıza ve refleks oyunları. Hepsi derleme gerektirmeyen statik HTML/CSS/JS. Gi
 2. Framework olarak **Other** seçili kalsın, derleme ayarlarına dokunmayın, **Deploy** deyin.
 3. Depoya her yeni değişiklik geldiğinde site kendiliğinden güncellenir.
 4. Alan adı için Vercel projesinde **Settings > Domains** bölümünü kullanın.
+
+## Arama motorları (SEO)
+- Her sayfada Türkçe başlık ve açıklama var; İngilizce karşılıkları `data-en` içinde, dil İngilizce olunca `ortak.js` bunları değiştirir.
+- Türkçe sayfa düz adreste, İngilizcesi `?lang=en` adresinde. Arama motoru botları `?lang=` yoksa her zaman Türkçe görür.
+- `sitemap.xml` ve `robots.txt` kökte. Yeni oyun eklenince `sitemap.xml`'e de iki satır (TR ve `?lang=en`) eklenmeli.
+- Paylaşım görseli: `og.png` (1200x630).
+- Site adresi `https://www.reflexgamesplay.com` olarak yazıldı; alan adı değişirse sayfa başlıklarındaki adresler ve `sitemap.xml` güncellenmeli.
