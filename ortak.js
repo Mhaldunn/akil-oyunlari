@@ -15,11 +15,28 @@ const pref=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const setPref=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 /* --- dil ve tema --- */
-const LANG=pref('akil-dil','tr')==='en'?'en':'tr';
+/* Dil sırası: adresteki ?lang=en|tr, sonra kayıtlı seçim, yoksa tarayıcı dili (Türkçe değilse İngilizce) */
+const qLang=(new URLSearchParams(location.search).get('lang')||'').toLowerCase();
+if(qLang==='en'||qLang==='tr')setPref('akil-dil',qLang);
+/* Arama motoru botları adres ?lang= vermezse hep Türkçe görür: böylece ana adres Türkçe, ?lang=en İngilizce dizinlenir */
+const isBot=/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview/i.test(navigator.userAgent||'');
+const navLang=()=>{if(isBot)return 'tr';try{return (navigator.languages&&navigator.languages[0]||navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en'}catch(e){return 'tr'}};
+const LANG=(qLang==='en'||qLang==='tr')?qLang:(isBot?'tr':(pref('akil-dil',navLang())==='en'?'en':'tr'));
 const THEME=pref('akil-tema','light')==='dark'?'dark':'light';
 document.documentElement.dataset.theme=THEME;
 document.documentElement.lang=LANG;
 const L=(tr,en)=>LANG==='en'?en:tr;
+/* SEO: İngilizcede başlık ve açıklama etiketlerini data-en içindeki metinle değiştir */
+if(LANG==='en'){
+  document.querySelectorAll('title[data-en]').forEach(t=>{t.textContent=t.dataset.en});
+  document.querySelectorAll('meta[data-en]').forEach(m=>{m.setAttribute('content',m.dataset.en)});
+}
+/* Asıl adres (canonical): Türkçe sayfa için düz adres, ?lang=en için İngilizce adres; ?gunluk gibi ekler atılır */
+{const tr=document.querySelector('link[rel="alternate"][hreflang="tr"]');
+ if(tr){const href=tr.getAttribute('href')+(qLang==='en'?'?lang=en':'');
+  const c=document.createElement('link');c.rel='canonical';c.href=href;document.head.appendChild(c);
+  const u=document.querySelector('meta[property="og:url"]');if(u)u.setAttribute('content',href);
+  if(qLang==='en'){const l=document.querySelector('meta[property="og:locale"]'),a=document.querySelector('meta[property="og:locale:alternate"]');if(l)l.setAttribute('content','en_US');if(a)a.setAttribute('content','tr_TR')}}}
 window.L=L;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -144,9 +161,9 @@ const Ui={
       let s=hash(daily+id)||1;
       Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
     }
-    document.title=gname(meta)+(daily?' · '+L('Günlük','Daily'):'');
+    if(daily)document.title=gname(meta)+' · '+L('Günlük','Daily');
     $('#hdr').innerHTML=`<div class="ttl"><a class="back" href="../">&lsaquo; ${L('Oyunlar','Games')}</a><h1>${gname(meta)}</h1>${daily?`<span class="daily">${L('Günlük','Daily')}</span>`:''}</div>
-      <div class="hud"><div class="st"><small>${L('Seviye','Level')}</small><b id="lv">1</b></div><div class="st"><small>${L('Puan','Score')}</small><b id="sc">0</b></div><div class="st"><small>${L('Can','Lives')}</small><b class="hearts" id="hp"></b></div><div class="st"><small>${L('En iyin','Best')}</small><b id="bs">0</b></div><button class="ico" id="snd"></button></div>`;
+      <div class="hud"><div class="st"><small>${L('Seviye','Level')}</small><b id="lv">1</b></div><div class="st"><small>${L('Puan','Score')}</small><b id="sc">0</b></div><div class="st"><small>${L('Can','Lives')}</small><b class="hearts" id="hp"></b></div><div class="st"><small>${L('En iyin','Best')}</small><b id="bs">0</b></div><button class="ico" id="snd"></button><button class="ico" id="lng" aria-label="${L('Dili değiştir: English','Change language: Türkçe')}">${LANG==='en'?'TR':'EN'}</button></div>`;
     const G={id,daily,level:1,score:0,lives:3,phase:'intro',timer:0,t0:0,ms:0,$,
       hud(){
         $('#lv').textContent=G.level;$('#sc').textContent=num(G.score);$('#hp').innerHTML=Ui.hearts(G.lives);
@@ -198,7 +215,12 @@ const Ui={
         }),600);
       }
     };
-    document.addEventListener('click',e=>{if(e.target.id==='snd'){Ui.toggleMute();G.hud()}});
+    document.addEventListener('click',e=>{
+      if(e.target.id==='snd'){Ui.toggleMute();G.hud()}
+      else if(e.target.id==='lng'){
+        if(G.phase!=='intro'&&G.phase!=='over'&&(G.level>1||G.score>0)&&!confirm(L('Dil değişince bu oyun baştan başlar. Devam edilsin mi?','Changing the language restarts this game. Continue?')))return;
+        Ui.setLang(LANG==='en'?'tr':'en');const u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.href)}
+    });
     return G;
   }
 };
